@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>animidi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151719'/%3E%3Cpath d='M8 20v-6M13 24V9M18 21v-9M24 18v-4' stroke='%23f2b55c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#0b0c0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body class="app">
+<canvas id="view" tabindex="0" aria-label="3D view of the stage. Drag to move the viewpoint"></canvas>
+
+<header class="hud" id="top">
+  <button id="song" class="title" aria-expanded="false" aria-controls="songs"><span id="name">Choose a song</span><svg viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+  <span id="unsaved" hidden>Unsaved</span>
+  <span class="gap"></span>
+  <span id="fps" class="num" hidden></span>
+  <button id="perform" class="text">Play live</button>
+  <button id="mix" class="text" aria-expanded="false" aria-controls="mixer">Mixer</button>
+  <button id="tune" class="text" aria-expanded="false" aria-controls="panel">Adjust</button>
+</header>
+
+<section id="mixer" class="sheet" hidden aria-label="Mixer">
+  <header><h2>Mixer</h2><span id="mixstatus" class="note" role="status"></span><button id="mixreset" class="text" disabled>Reset</button></header>
+  <div id="strips"></div>
+</section>
+
+<section id="songs" class="sheet" hidden aria-label="Songs">
+  <div class="row"><input id="find" type="search" placeholder="Search songs" aria-label="Search songs"><button id="pick" class="text">Open MIDI…</button><input id="file" type="file" accept=".mid,.midi" hidden></div>
+  <div id="list"></div>
+</section>
+
+<aside id="panel" class="sheet" hidden aria-label="Adjust">
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-tab="stage" aria-selected="true">Stage</button><button role="tab" data-tab="band">Instruments</button><button role="tab" data-tab="light">Lights</button><button role="tab" data-tab="cam">Camera</button><button role="tab" data-tab="show">View</button>
+  </nav>
+  <div class="scroll">
+    <section data-page="stage">
+      <h2>Stage</h2><div id="stages" class="grid"></div>
+      <h2>Palettes for this stage</h2><div id="own" class="swatches"></div>
+      <h2>Shared palettes</h2><div id="common" class="swatches"></div>
+      <div class="song-only">
+        <h2>Change stage during the song</h2><div id="touring" class="seg"></div>
+        <div id="scenes"></div>
+        <button id="tourhere" class="wide">Change stage from this point</button>
+      </div>
+      <h2 class="song-only">Layout</h2><div id="layouts" class="seg song-only"></div>
+      <h2>Aspect ratio</h2><div id="formats" class="seg"></div>
+      <h2 class="song-only">On-screen text</h2>
+      <div class="texts"><label>Title<input id="t-text" type="text"></label><label>Subtitle<input id="t-sub" type="text"></label><label>Closing line<input id="t-credit" type="text"></label></div>
+      <div id="t-place" class="seg"></div>
+    </section>
+    <section data-page="band" hidden>
+      <h2>Lineup</h2><div id="lineups" class="seg"></div>
+      <button id="shuffle" class="wide">Shuffle instruments</button>
+      <h2>Instrument for each part</h2><div id="parts"></div>
+      <div><h2>Playing motion</h2><div id="humanize"></div>
+      <p class="note">Varies where balls land, how high mallets swing and how parts sway. Notes are always struck exactly on time.</p></div>
+    </section>
+    <section data-page="light" hidden><h2>Lights</h2><div id="lights"></div>
+      <div><h2>Beat effects</h2><div id="groove"></div>
+      <h2>When the camera pushes in</h2><div id="zoomon" class="seg"></div>
+      <label class="check"><input id="safe" type="checkbox"> Limit flashing</label>
+      <p class="note">Keeps full-screen flashes below three per second and limits how bright they get.</p></div></section>
+    <section data-page="cam" hidden>
+      <h2>Camera</h2><div id="cammode" class="seg"></div>
+      <p class="note">Drag the view to set a viewpoint, then record it at the current time with the buttons below.</p>
+      <button id="viewhere" class="wide">Use this view from here</button>
+      <button id="viewto" class="wide">End this shot at this view</button>
+      <h2>Shots</h2><div id="shots"></div>
+    </section>
+    <section data-page="show" hidden>
+      <h2>Language</h2><div id="lang" class="seg"></div>
+      <h2>Quality</h2><div id="quality" class="seg"></div><p id="stats" class="note num"></p>
+      <h2>Display adjustments</h2><div id="view-sliders"></div><p class="note edit">These appear in recordings, but do not affect videos rendered with Blender.</p>
+      <label class="check edit lone song-only"><input type="checkbox" id="chain">Play the next song when finished</label>
+      <section id="recording">
+      <h2>Recording</h2>
+      <div id="recsize" class="seg"></div><div id="recfps" class="seg more"></div><div id="recspan" class="seg more"></div>
+      <button id="rec" class="wide">Record</button>
+      <p class="note">Renders frame by frame at the current quality and combines it with the audio into an MP4.</p>
+      </section>
+      <h2 class="song-only keys-title">Keyboard shortcuts</h2>
+      <dl class="keys"><dt>Space</dt><dd>Play / pause</dd><dt>← →</dt><dd>Skip 5 seconds</dd><dt>C</dt><dd>Return to automatic camera</dd><dt class="edit">R</dt><dd class="edit">Shuffle instruments</dd><dt class="edit lone">N</dt><dd class="edit lone">Next song</dd><dt>M</dt><dd>Show / hide the mixer</dd><dt>H</dt><dd>Hide the controls</dd><dt>F</dt><dd>Full screen</dd></dl>
+    </section>
+  </div>
+  <footer><button id="revert" class="text" disabled>Revert</button><button id="save" class="main" disabled>Save</button></footer>
+</aside>
+
+<div class="hud" id="bar">
+  <div id="stage-play">
+    <div class="row wrap"><select id="p-inst" aria-label="Instrument"></select><select id="p-model" aria-label="Model"></select><select id="p-sound" aria-label="Sound"></select><span class="gap"></span><button id="take" class="opt" aria-pressed="false">Record performance</button><button id="leave" class="text">Stop playing live</button></div>
+    <div id="pads"></div>
+    <canvas id="keys" aria-label="On-screen keyboard"></canvas>
+    <p class="note"><span id="midi"></span>. Space is the pedal, and ↑↓ changes the octave.</p>
+  </div>
+  <canvas id="line" role="slider" tabindex="0" aria-label="Playback position"></canvas>
+  <div class="row">
+    <button id="play" class="icon" aria-label="Play"><svg viewBox="0 0 24 24"><path class="p" d="M7 4.5v15l12-7.5z"/><path class="s" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+    <span id="time" class="num">0:00 / 0:00</span>
+    <span class="gap"></span>
+    <button id="camera" class="text" hidden>Return to automatic camera</button>
+    <button id="mute" class="icon" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15 9.200a4 4 0 0 1 0 5.600M17.5 6.800a7.5 7.5 0 0 1 0 10.400"/><path class="x" d="m15.5 9.5 5 5m0-5-5 5"/></svg></button>
+    <input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Volume">
+    <button id="full" class="icon" aria-label="Full screen"><svg viewBox="0 0 24 24"><path class="w" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </div>
+</div>
+
+<div id="record" hidden><span class="num" role="status"></span><button id="recstop" class="text">Cancel</button><progress max="1" value="0" aria-label="Recording progress"></progress></div>
+<div id="busy" hidden><i></i><span></span></div>
+<div id="toast" role="status" hidden></div>
+<div id="drop" hidden><p>Drop here to play</p></div>
+<div id="hello" hidden><h1>Choose a song to play</h1><p>Drop a MIDI file here, or pick one from the list.</p><div class="row"><button id="start" class="main">Browse songs</button><button id="sample" class="text" hidden>Try the demo song</button></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
